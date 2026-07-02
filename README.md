@@ -5,7 +5,8 @@ Python backed search service with PostgreSQL and Elasticsearch
 
 Для запуска из директории с проектом:
 
-```docker compose up --build
+```
+docker compose up --build
 ```
 
 ## Тест
