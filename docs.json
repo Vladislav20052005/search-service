@@ -1,0 +1,199 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Сервис для поиска по тексту",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/search": {
+      "get": {
+        "summary": "Получение по запросу",
+        "description": "Возвращает не более 20 самых подходящих полей по возрастанию даты",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "description": "Текстовый запрос",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список json документов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Document"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не передан обязательный параметр text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                },
+                "example": {
+                  "detail": "No input parameter 'text'"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка соединения с базой данных, индексом или ошибка поиска",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                },
+                "examples": {
+                  "search_error": {
+                    "summary": "Ошибка поиска",
+                    "value": {
+                      "detail": "Searching error"
+                    }
+                  },
+                  "interconnection_error": {
+                    "summary": "Ошибка соединения",
+                    "value": {
+                      "detail": "Internal interconnection error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Удаление документа по ID",
+        "description": "Удаляет документ из индекса и таблицы. Если удалить из таблицы не получается, восстанавливает значение в индексе",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "UUID документа",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Документ успешно удален",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ID не передан или не существует документ с таким ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                },
+                "examples": {
+                  "missing_param": {
+                    "summary": "ID не передан",
+                    "value": {
+                      "detail": "No input parameter 'id'"
+                    }
+                  },
+                  "not_found": {
+                    "summary": "Документ не существует",
+                    "value": {
+                      "detail": "ID not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Сбой при удалении",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                },
+                "example": {
+                  "detail": "Can not delete"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Document": {
+        "type": "object",
+        "required": ["id", "text", "created_date", "rubrics"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID документа",
+            "example": "0190740b-789a-7cba-bd12-3456789abcde"
+          },
+          "text": {
+            "type": "string",
+            "description": "Текстовое документа",
+            "example": "Привет вам из детства, от Сашеньки и Вовки❤."
+          },
+          "created_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Дата и время создания записи в формате ISO 8601",
+            "example": "2019-07-25T12:42:13"
+          },
+          "rubrics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Массив текстовых рубрик",
+            "example": ["VK-1603736028819866", "VK-10847316026"]
+          }
+        }
+      },
+      "HTTPError": {
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Описание ошибки"
+          }
+        }
+      }
+    }
+  }
+}
